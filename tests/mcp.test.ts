@@ -112,3 +112,20 @@ test('unknown fields rejected', async () => {
   const r = await client.callTool({ name: 'add_to_cart', arguments: { dish_id: 'D0001', price: 1 } })
   expect(r.isError).toBe(true)
 })
+test('second generation SDK negotiates and calls the same endpoint', async () => {
+  const sdk = await import('@modelcontextprotocol/client')
+  const modern = new sdk.Client({ name: 'inspection', version: '1.0' })
+  try {
+    await modern.connect(
+      new sdk.StreamableHTTPClientTransport(new URL(url + '/mcp'), {
+        requestInit: { headers: { Authorization: 'Bearer ' + token } },
+      }),
+    )
+    const tools = await modern.listTools()
+    expect(tools.tools.some((t) => t.name === 'search_restaurants')).toBe(true)
+    const result = await modern.callTool({ name: 'view_cart', arguments: {} })
+    expect(result.structuredContent).toMatchObject({ ok: true, cart: { items: [] } })
+  } finally {
+    await modern.close()
+  }
+})
