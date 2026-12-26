@@ -2,9 +2,11 @@
 
 Order food across six Indian cities through the Genie web app or an assistant that speaks MCP. Search for a meal, adjust the basket, review the exact total and follow delivery in real time. All orders are simulated. No payment or restaurant dispatch occurs.
 
-**Run locally** · [Web app](http://localhost:3000) · [MCP and HTTP reference](docs/api.md) · [Architecture](ARCHITECTURE.md) · [Evaluation results](evals/reports/summary.md) · [Deployment](docs/deployment.md)
+**[Open Twiggy Genie](https://twiggy-genie-production-c88c502a.up.railway.app/)** · [Readiness](https://twiggy-genie-production-c88c502a.up.railway.app/ready) · [MCP and HTTP reference](docs/api.md) · [Architecture](ARCHITECTURE.md) · [Evaluation results](evals/reports/summary.md) · [Deployment](docs/deployment.md)
 
-The app and Streamable HTTP endpoint at `http://localhost:3000/mcp` have been tested locally. A public deployment is pending.
+**Streamable HTTP endpoint** · `https://twiggy-genie-production-c88c502a.up.railway.app/mcp`
+
+Open the live app to start a guest conversation, or use the [evaluation token instructions](#connect-an-mcp-assistant) to connect an MCP client. Use simulated delivery information. With Groq enabled, the latest discovery text may be sent to the model provider.
 
 ![Genie desktop workspace with food discovery, conversation history and cart](docs/desktop.png)
 
@@ -12,7 +14,7 @@ The app and Streamable HTTP endpoint at `http://localhost:3000/mcp` have been te
 
 ## Try an order
 
-With Docker Compose v2 and OpenSSL, run the following from a fresh checkout. The first boot downloads and verifies the catalogue, migrates a persistent PostgreSQL volume and imports the data. Keep the private password file for subsequent starts.
+For the hosted demo, skip straight to [the conversation](#demo-conversation). To run locally with Docker Compose v2 and OpenSSL, use a fresh checkout. The first boot downloads and verifies the catalogue, migrates a persistent PostgreSQL volume and imports the data. Keep the private password file for subsequent starts.
 
 ```sh
 mkdir -p .local
@@ -24,7 +26,9 @@ docker compose --env-file .local/compose.env exec app npm run smoke
 
 The smoke test creates an isolated evaluator, connects an official SDK client, checks tool discovery, places one simulated order, receives a live update and cancels the order. It requires no inference key.
 
-1. Open [Twiggy](http://localhost:3000). A guest starts with a vegetarian Bengaluru profile. Use **Preferences** to set a delivery address, allergens and spending limit, or create an account for future visits.
+### Demo conversation
+
+1. Open [Twiggy on Railway](https://twiggy-genie-production-c88c502a.up.railway.app/) or [your local server](http://localhost:3000). A guest starts with a vegetarian Bengaluru profile. Use **Preferences** to set a delivery address, allergens and spending limit, or create an account for future visits.
 2. Ask “Find spicy vegetarian food under ₹300, no peanuts, within 30 minutes.” Expand the tool trace to inspect the filters, timing and actual MCP result.
 3. Say “Add the first one”, then “Preview order”. Check the restaurant, address, ETA and total. Try “Don't order yet” to pause. The cart remains available.
 4. Request a fresh preview. Click **Confirm order** or reply “Yes, confirm”. Ask “Mera order kaha hai?” to track it. Cancellation is available until preparation begins.
@@ -38,7 +42,7 @@ For a personal credential, sign in and open **Connect via MCP** → **Create tok
 For automated evaluation, each successful call below creates a separate user, empty cart and 24-hour credential. The response contains only `token`. Treat the response as a secret.
 
 ```sh
-export BASE_URL=http://localhost:3000
+export BASE_URL=https://twiggy-genie-production-c88c502a.up.railway.app
 curl -fsS -X POST "$BASE_URL/api/eval/token" \
   -H 'Content-Type: application/json' \
   -d '{
@@ -49,7 +53,7 @@ curl -fsS -X POST "$BASE_URL/api/eval/token" \
   }'
 ```
 
-Configure **Streamable HTTP** with URL `$BASE_URL/mcp` and header `Authorization: Bearer <token>` on every request. Use the expanded URL in clients that do not interpolate shell variables. A remote assistant needs a publicly reachable HTTPS origin and support for custom bearer headers. See the [working SDK connection and example inputs and outputs](docs/api.md) or run [the complete SDK smoke flow](scripts/smoke.ts).
+For a local deployment, use `export BASE_URL=http://localhost:3000` instead. Configure **Streamable HTTP** with URL `$BASE_URL/mcp` and header `Authorization: Bearer <token>` on every request. Use the expanded URL in clients that do not interpolate shell variables. A remote assistant needs a publicly reachable HTTPS origin and support for custom bearer headers. See the [working SDK connection and example inputs and outputs](docs/api.md) or run [the complete SDK smoke flow](scripts/smoke.ts).
 
 | Task | Tools |
 | --- | --- |
@@ -166,7 +170,13 @@ Latency sums completed chat HTTP round trips per task, excluding provisioning an
 
 **What changed after failures.** The [earlier run](evals/baseline/summary.md) passed 35/40. In five cases the suggestions crossed between desserts and savoury food. The recommender now preserves relevant food terms and meal category when it searches for alternatives, or asks for another choice. The [final report](evals/reports/summary.md), [machine-readable summary](evals/reports/summary.json) and [redacted traces](evals/reports/results.jsonl) record the results.
 
-**Other local checks.** 202 tests passed across 11 Vitest files and five Chromium scenarios passed, including a phone viewport and two independent group participants. Tests cover SDK initialization, cross-user denial, eight injected restaurant records, concurrent checkout, rollback, simulator recovery and both sides of the ₹2,000 threshold. The production build and a local Docker deployment behind a test HTTPS proxy passed. Live Groq calls, device speech quality, remote CI and public hosting remain unverified.
+**Other local checks.** 202 tests passed across 11 Vitest files and five Chromium scenarios passed, including a phone viewport and two independent group participants. Tests cover SDK initialization, cross-user denial, eight injected restaurant records, concurrent checkout, rollback, simulator recovery and both sides of the ₹2,000 threshold. The production build and a local Docker deployment behind a test HTTPS proxy passed. The [GitHub Actions verification run](https://github.com/Akuma-01/twiggy-genie/actions/runs/51946470042) also passed. Speech recognition and playback quality depend on the device and have not been assessed on physical hardware.
+
+### Railway verification, 26 December 2026
+
+The external HTTPS check reached the app, health and readiness endpoints. An official MCP SDK client obtained an isolated evaluator credential, discovered 16 tools and completed a simulated checkout, live event and cancellation. A separate streamed search used Groq `openai/gpt-oss-20b` and returned three eligible vegetarian dishes under ₹300, each with no listed peanuts and an ETA within 30 minutes. The model reported 552 input tokens and 183 output tokens for this search. Billing was unavailable. The local results above are measured separately.
+
+Two independent evaluator accounts verified direct dish rejection, stale previews, replay protection and order isolation. A ₹2,401 checkout required two distinct challenges. Desktop and mobile browser checks covered account creation, token revocation, cart edits, pausing checkout, high-value confirmation, live updates and reload. The two-diner scenario exceeded the local test timeouts during review. It completed in about 84 seconds with the original assertions and longer waits for network responses.
 
 ## Deployment and limits
 

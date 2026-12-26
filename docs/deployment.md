@@ -48,3 +48,15 @@ Use an authorized workspace with an always-on service and an existing PostgreSQL
 3. Leave the platform's `PORT` in place. Verify how many trusted proxies are between the visitor and the app before setting `TRUST_PROXY_HOPS`. Run the external checks above and watch an order update in the browser through the deployed proxy. Confirm the service will stay available throughout judging.
 
 This is a configuration example. The local production-mode test used a Docker stack behind a loopback HTTPS reverse proxy.
+
+## Railway deployment
+
+Railway can build the repository's root [Dockerfile](../Dockerfile) directly. Leave the build and start commands empty so the entry point handles migrations and bootstrap. Generate a public HTTPS domain on the app service. Set the target port to 3000 if setting `PORT=3000`. Use `/ready` as the health check path with a generous initial timeout for the download and seed.
+
+1. Configure the exact HTTPS origin as `PUBLIC_URL`, or use `https://${{RAILWAY_PUBLIC_DOMAIN}}` after generating a domain. See [Railway's environment variables](https://docs.railway.com/variables/reference).
+2. Store the direct connection string in `DATABASE_URL`. For [Railway Postgres](https://docs.railway.com/databases/postgresql) in the same project, reference `${{Postgres.DATABASE_URL}}` if the service is named Postgres. For [Neon](https://neon.com/docs/connect/connect-from-any-app), turn off connection pooling when copying the connection string. Keep TLS enabled for external databases.
+3. Place the database near the application. Cart and checkout validation involve several sequential SQL queries. Cross-region round trips accumulate, particularly during group review. Check host logs for tool times if the browser is waiting for an update.
+4. Keep the model key in the app's private environment. Verify first-boot outbound access to the catalogue and, when enabled, the model provider. Confirm the provider from turn usage because errors can trigger local fallback.
+5. Check [Railway's current plan limits](https://docs.railway.com/pricing/free-plan) and project usage. Persistent database connections and the order worker can keep services active. Plan for trial expiry and review availability regularly. A successful health check establishes availability only at the time of the probe.
+
+Run `BASE_URL=https://twiggy-genie-production-c88c502a.up.railway.app npm run smoke` from a trusted workstation to verify the current public deployment. This uses an isolated test identity and the commerce tools directly, without a model request.
