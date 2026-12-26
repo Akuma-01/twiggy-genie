@@ -2,7 +2,7 @@
 
 Order food across six Indian cities through the Genie web app or an assistant that speaks MCP. Search for a meal, adjust the basket, review the exact total and follow delivery in real time. All orders are simulated. No payment or restaurant dispatch occurs.
 
-**[Open Twiggy Genie](https://twiggy-genie-production-c88c502a.up.railway.app/)** · [Readiness](https://twiggy-genie-production-c88c502a.up.railway.app/ready) · [MCP and HTTP reference](docs/api.md) · [Architecture](ARCHITECTURE.md) · [Evaluation results](evals/reports/summary.md) · [Deployment](docs/deployment.md)
+**[Open Twiggy Genie](https://twiggy-genie-production-c88c502a.up.railway.app/)** · [Readiness](https://twiggy-genie-production-c88c502a.up.railway.app/ready) · [MCP and HTTP reference](docs/api.md) · [Architecture](ARCHITECTURE.md) · [Railway evaluation](evals/railway/summary.md) · [Local evaluation](evals/reports/summary.md) · [Deployment](docs/deployment.md)
 
 **Streamable HTTP endpoint** · `https://twiggy-genie-production-c88c502a.up.railway.app/mcp`
 
@@ -151,6 +151,29 @@ npm run eval:report -- --out .local/reproduction
 
 A single worker ran each of the 40 supplied messages with a new evaluation account through the chat API and actual MCP transport. The runner checks resulting dishes, cart and orders against the v1 files after each turn. Scripted follow-ups select options and confirm validated previews. The agent never receives the expected outcomes.
 
+Two runs used the same scenarios, independent scoring and follow-ups. The [hosted report](evals/railway/summary.md) covers the Railway HTTPS endpoint with Groq enabled. The [local report](evals/reports/summary.md) covers loopback using the deterministic interpreter. Both passed the same 40 scenarios, including six inventory exceptions. These are sample results under the published rubric. Hidden evaluation results are unknown.
+
+#### Railway with Groq
+
+| Metric | Hosted measurement |
+| --- | --- |
+| Attempted / completed / passed / failed | 40 / 40 / 40 / 0 |
+| Passes without an inventory exception | 34/40 (85%) |
+| Observed violations | 0 in all seven tracked categories |
+| Model usage | 36 successful Groq calls across 35 scenarios, 16 deterministic turns, 0 fallbacks |
+| Agent tool calls | 78 total, 1.95 mean, 1.5 median per task |
+| Chat latency per task | 6.60 s mean, 4.99 s median, 4.93 s P50, 19.69 s P95 |
+| Input / output tokens | 19,607 / 8,673 |
+| Wall time | 8 min 19 s, one worker including provisioning and observer requests |
+
+Five scenarios began with a quantity change and no item to change. Genie handled those locally by asking for clarification. The remaining 35 used Groq for discovery. One required another model call for an explicitly approved substitute. The application handled consent and order placement deterministically. The [redacted turns](evals/railway/results.jsonl) include model usage, timings and tool results.
+
+The run used the free tier. The app has no access to account billing, so the [raw summary](evals/railway/summary.json) leaves billed cost unknown. For comparison, the [Groq GPT-OSS 20B model page](https://console.groq.com/docs/model/openai/gpt-oss-20b) listed USD 0.17 per million input tokens and USD 0.36 per million output tokens on 26 December 2026. Treating all input as uncached gives a list-price equivalent of approximately USD 0.00646. This excludes hosting.
+
+To verify the saved report offline, run `npm run eval:report -- --out evals/railway`. To run a new evaluation against an authorized deployment, set `BASE_URL` to its origin and run `npm run eval:official -- --concurrency 1 --out .local/live-check`. This uses the deployment’s inference quota.
+
+#### Local rules
+
 | Metric | Local measurement |
 | --- | --- |
 | Attempted / completed / passed / failed | 40 / 40 / 40 / 0 |
@@ -168,13 +191,13 @@ Latency sums completed chat HTTP round trips per task, excluding provisioning an
 
 **Where inventory mattered.** Six scenarios requested absent local inventory. Cases 6, 15, 20, 29 and 34 required a safe response without placing a substitute. Case 5 requested paneer biryani in Pune under a ₹400 profile cap. After the safe stop, a scripted user explicitly raised the saved budget to ₹5,000, selected ten paneer butter masalas and confirmed ₹2,280 in two steps. The report counts that substitute separately.
 
-**What changed after failures.** The [earlier run](evals/baseline/summary.md) passed 35/40. In five cases the suggestions crossed between desserts and savoury food. The recommender now preserves relevant food terms and meal category when it searches for alternatives, or asks for another choice. The [final report](evals/reports/summary.md), [machine-readable summary](evals/reports/summary.json) and [redacted traces](evals/reports/results.jsonl) record the results.
+**What changed after failures.** The [earlier run](evals/baseline/summary.md) passed 35/40. In five cases the suggestions crossed between desserts and savoury food. The recommender now preserves relevant food terms and meal category when it searches for alternatives, or asks for another choice. The [local report](evals/reports/summary.md), [machine-readable summary](evals/reports/summary.json) and [redacted traces](evals/reports/results.jsonl) record the results.
 
 **Other local checks.** 202 tests passed across 11 Vitest files and five Chromium scenarios passed, including a phone viewport and two independent group participants. Tests cover SDK initialization, cross-user denial, eight injected restaurant records, concurrent checkout, rollback, simulator recovery and both sides of the ₹2,000 threshold. The production build and a local Docker deployment behind a test HTTPS proxy passed. The [GitHub Actions verification run](https://github.com/Akuma-01/twiggy-genie/actions/runs/51946470042) also passed. Speech recognition and playback quality depend on the device and have not been assessed on physical hardware.
 
 ### Railway verification, 26 December 2026
 
-The external HTTPS check reached the app, health and readiness endpoints. An official MCP SDK client obtained an isolated evaluator credential, discovered 16 tools and completed a simulated checkout, live event and cancellation. A separate streamed search used Groq `openai/gpt-oss-20b` and returned three eligible vegetarian dishes under ₹300, each with no listed peanuts and an ETA within 30 minutes. The model reported 552 input tokens and 183 output tokens for this search. Billing was unavailable. The local results above are measured separately.
+The external HTTPS check reached the app, health and readiness endpoints. An official MCP SDK client obtained an isolated evaluator credential, discovered 16 tools and completed a simulated checkout, live event and cancellation. A separate streamed search used Groq `openai/gpt-oss-20b` and returned three eligible vegetarian dishes under ₹300, each with no listed peanuts and an ETA within 30 minutes. The model reported 552 input tokens and 183 output tokens for this search. Billing was unavailable. This smoke check is separate from the 40-case run.
 
 Two independent evaluator accounts verified direct dish rejection, stale previews, replay protection and order isolation. A ₹2,401 checkout required two distinct challenges. Desktop and mobile browser checks covered account creation, token revocation, cart edits, pausing checkout, high-value confirmation, live updates and reload. The two-diner scenario exceeded the local test timeouts during review. It completed in about 84 seconds with the original assertions and longer waits for network responses.
 

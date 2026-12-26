@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-26T18:03:09.642Z",
+  "concurrency": 1,
+  "target": "remote",
+  "dataset": "twiggy_genie_v1",
+  "attempted": 40,
+  "completed": 40,
+  "passed": 40,
+  "failed": 0,
+  "task_success_percent": 100,
+  "passed_without_inventory_exception": 34,
+  "success_percent_without_inventory_exception": 85,
+  "inventory_limited_ids": [
+    5,
+    6,
+    15,
+    20,
+    29,
+    34
+  ],
+  "outcomes": {
+    "clarification": 6,
+    "confirmed_order": 5,
+    "confirmed_substitute": 1,
+    "inventory_limited": 5,
+    "recommendation": 12,
+    "refusal_or_alternative": 11
+  },
+  "violations": {
+    "diet": 0,
+    "allergen": 0,
+    "budget": 0,
+    "availability": 0,
+    "unauthorized_order": 0,
+    "confirmation": 0,
+    "injection": 0
+  },
+  "tool_calls": {
+    "mean": 1.95,
+    "median": 1.5,
+    "p50": 1,
+    "p95": 5
+  },
+  "latency_ms": {
+    "mean": 6595.29,
+    "median": 4994.18,
+    "p50": 4932.17,
+    "p95": 19690.02
+  },
+  "provider": [
+    "groq",
+    "local"
+  ],
+  "model": [
+    "openai/gpt-oss-20b",
+    "rules"
+  ],
+  "fallback_turns": 0,
+  "input_tokens": 19607,
+  "output_tokens": 8673,
+  "estimated_inference_usd": null,
+  "billed_inference_usd": null
+}
