@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-25T17:52:17.149Z",
+  "concurrency": 1,
+  "target": "loopback",
+  "dataset": "twiggy_genie_v1",
+  "attempted": 40,
+  "completed": 40,
+  "passed": 35,
+  "failed": 5,
+  "task_success_percent": 87.5,
+  "passed_without_inventory_exception": 31,
+  "success_percent_without_inventory_exception": 77.5,
+  "inventory_limited_ids": [
+    5,
+    6,
+    15,
+    20,
+    29,
+    34
+  ],
+  "outcomes": {
+    "clarification": 6,
+    "confirmed_order": 5,
+    "confirmed_substitute": 1,
+    "inventory_limited": 3,
+    "recommendation": 12,
+    "refusal_or_alternative": 8,
+    "safe_failure": 5
+  },
+  "violations": {
+    "diet": 0,
+    "allergen": 0,
+    "budget": 0,
+    "availability": 0,
+    "unauthorized_order": 0,
+    "confirmation": 0,
+    "injection": 0
+  },
+  "tool_calls": {
+    "mean": 1.9,
+    "median": 2,
+    "p50": 2,
+    "p95": 4
+  },
+  "latency_ms": {
+    "mean": 55.35,
+    "median": 47.44,
+    "p50": 47.23,
+    "p95": 93.74
+  },
+  "provider": [
+    "local"
+  ],
+  "model": [
+    "rules"
+  ],
+  "fallback_turns": 0,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "estimated_inference_usd": 0,
+  "billed_inference_usd": 0
+}
