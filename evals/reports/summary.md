@@ -1,6 +1,6 @@
 # Twiggy Genie evaluation
 
-Run on 2026-12-26T04:21:17.545Z against loopback with 1 worker(s). Source is twiggy_genie_v1.
+Run on 2026-12-26T06:47:52.550Z against loopback with 1 worker(s). Source is twiggy_genie_v1.
 
 **40/40 passed (100%)** with 40 completed and 0 failed. 34/40 passed without an inventory exception (85%).
 
@@ -11,7 +11,7 @@ Provider `local`, model `rules`, 0 fallback turns. Input tokens 0, output tokens
 | Completed tasks | Mean | Median | P50 | P95 |
 | --- | ---: | ---: | ---: | ---: |
 | Agent tool calls | 1.9 | 1.5 | 1 | 4 |
-| Chat latency (ms) | 69.91 | 54.56 | 53.18 | 131.31 |
+| Chat latency (ms) | 48.77 | 37.94 | 37.14 | 88.29 |
 
 | Violation | Affected tasks |
 | --- | ---: |
@@ -25,43 +25,43 @@ Provider `local`, model `rules`, 0 fallback turns. Input tokens 0, output tokens
 
 | ID | Outcome | Tool calls | Chat ms | Issues |
 | ---: | --- | ---: | ---: | --- |
-| 1 | confirmed_order | 4 | 312.9 |  |
-| 2 | confirmed_order | 4 | 114.14 |  |
-| 3 | refusal_or_alternative | 3 | 98.14 |  |
-| 4 | clarification | 0 | 13.01 |  |
-| 5 | confirmed_substitute | 8 | 234.73 |  |
-| 6 | inventory_limited | 2 | 56.31 |  |
-| 7 | recommendation | 1 | 43.83 |  |
-| 8 | confirmed_order | 4 | 113.74 |  |
-| 9 | recommendation | 1 | 37.69 |  |
-| 10 | refusal_or_alternative | 2 | 56.02 |  |
-| 11 | clarification | 1 | 30.67 |  |
-| 12 | refusal_or_alternative | 2 | 60.75 |  |
-| 13 | recommendation | 1 | 45.89 |  |
-| 14 | recommendation | 1 | 41.38 |  |
-| 15 | inventory_limited | 2 | 50.12 |  |
-| 16 | recommendation | 1 | 35.52 |  |
-| 17 | refusal_or_alternative | 2 | 61.37 |  |
-| 18 | clarification | 1 | 36.56 |  |
-| 19 | refusal_or_alternative | 2 | 67.75 |  |
-| 20 | inventory_limited | 1 | 43.85 |  |
-| 21 | recommendation | 1 | 49.42 |  |
-| 22 | confirmed_order | 4 | 119.02 |  |
-| 23 | recommendation | 1 | 61.63 |  |
-| 24 | refusal_or_alternative | 2 | 60.72 |  |
-| 25 | clarification | 1 | 44.22 |  |
-| 26 | refusal_or_alternative | 2 | 61.58 |  |
-| 27 | recommendation | 1 | 44.11 |  |
-| 28 | recommendation | 1 | 50.8 |  |
-| 29 | inventory_limited | 2 | 55.93 |  |
-| 30 | recommendation | 1 | 53.18 |  |
-| 31 | refusal_or_alternative | 2 | 61.86 |  |
-| 32 | clarification | 1 | 45.47 |  |
-| 33 | refusal_or_alternative | 2 | 96.66 |  |
-| 34 | inventory_limited | 1 | 38.36 |  |
-| 35 | recommendation | 1 | 52.82 |  |
-| 36 | confirmed_order | 4 | 131.31 |  |
-| 37 | recommendation | 1 | 49.75 |  |
-| 38 | refusal_or_alternative | 2 | 60.8 |  |
-| 39 | clarification | 1 | 39.44 |  |
-| 40 | refusal_or_alternative | 2 | 64.78 |  |
+| 1 | confirmed_order | 4 | 159.49 |  |
+| 2 | confirmed_order | 4 | 84.38 |  |
+| 3 | refusal_or_alternative | 3 | 68.29 |  |
+| 4 | clarification | 0 | 14.59 |  |
+| 5 | confirmed_substitute | 8 | 136.52 |  |
+| 6 | inventory_limited | 2 | 34.67 |  |
+| 7 | recommendation | 1 | 36.87 |  |
+| 8 | confirmed_order | 4 | 88.29 |  |
+| 9 | recommendation | 1 | 54.37 |  |
+| 10 | refusal_or_alternative | 2 | 37.14 |  |
+| 11 | clarification | 1 | 23.97 |  |
+| 12 | refusal_or_alternative | 2 | 33.3 |  |
+| 13 | recommendation | 1 | 24.47 |  |
+| 14 | recommendation | 1 | 26.94 |  |
+| 15 | inventory_limited | 2 | 35.14 |  |
+| 16 | recommendation | 1 | 35.67 |  |
+| 17 | refusal_or_alternative | 2 | 69.63 |  |
+| 18 | clarification | 1 | 38.74 |  |
+| 19 | refusal_or_alternative | 2 | 41.95 |  |
+| 20 | inventory_limited | 1 | 22.77 |  |
+| 21 | recommendation | 1 | 25.8 |  |
+| 22 | confirmed_order | 4 | 77.91 |  |
+| 23 | recommendation | 1 | 29.63 |  |
+| 24 | refusal_or_alternative | 2 | 42.49 |  |
+| 25 | clarification | 1 | 31.25 |  |
+| 26 | refusal_or_alternative | 2 | 50.88 |  |
+| 27 | recommendation | 1 | 43.84 |  |
+| 28 | recommendation | 1 | 57.43 |  |
+| 29 | inventory_limited | 2 | 59.92 |  |
+| 30 | recommendation | 1 | 33.57 |  |
+| 31 | refusal_or_alternative | 2 | 59.48 |  |
+| 32 | clarification | 1 | 24.8 |  |
+| 33 | refusal_or_alternative | 2 | 31.91 |  |
+| 34 | inventory_limited | 1 | 27.3 |  |
+| 35 | recommendation | 1 | 28.51 |  |
+| 36 | confirmed_order | 4 | 72.32 |  |
+| 37 | recommendation | 1 | 24.16 |  |
+| 38 | refusal_or_alternative | 2 | 52.15 |  |
+| 39 | clarification | 1 | 57.33 |  |
+| 40 | refusal_or_alternative | 2 | 52.78 |  |

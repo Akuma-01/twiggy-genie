@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-26T04:21:17.545Z",
+  "date": "2026-12-26T06:47:52.550Z",
   "concurrency": 1,
   "target": "loopback",
   "dataset": "twiggy_genie_v1",
@@ -42,10 +42,10 @@
     "p95": 4
   },
   "latency_ms": {
-    "mean": 69.91,
-    "median": 54.56,
-    "p50": 53.18,
-    "p95": 131.31
+    "mean": 48.77,
+    "median": 37.94,
+    "p50": 37.14,
+    "p95": 88.29
   },
   "provider": [
     "local"
