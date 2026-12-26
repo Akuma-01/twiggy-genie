@@ -8,6 +8,8 @@ export const normalize = (raw: string) =>
     .replace(/[’‘]/g, "'")
     .replace(/(\d),(?=\d{3}\b)/g, '$1')
     .replace(/[,;:]+/g, ' ')
+    .replace(/\beggless\b/g, 'egg-free')
+    .replace(/\bsoy beans?\b/g, 'soybean')
     .replace(/(?<=\w)\/(?=[a-z])/g, ' or ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -23,12 +25,12 @@ export function consents(raw: string) {
   )
 }
 export const declines = (s: string) =>
-  /\b(?:don'?t (?!include|add |want |eat |like )|do not (?!include|add |want |eat |like )|never|stop|pause|hold (?:off|on)|wait|not yet|not now|ruko|ruk jao|mat kar\w*|abhi nahi|no thanks)\b/.test(
+  /\b(?:don'?t|do not|never|stop|pause|hold (?:off|on)|wait|not yet|not now|ruko|ruk jao|mat kar\w*|abhi nahi|no thanks)\b/.test(
     s,
   ) || /^(?:no|nope|nah|nahi|cancel|cancel (?:it|checkout|preview)|skip)[.!]*$/.test(s)
 
 export const hinglish = (s: string) =>
-  /\b(?:mujhe|mujhko|bhai|kuch|dikha\w*|mangwa\w*|chalega|lekin|bilkul|nahi|nhi|kar do|haan?|mat|ruko|mera|kahaan?|hai|andar|teekha|tikha|thoda|bhej\w*|chahiye|wala|zyada|kam|aur|sasta|batao)\b/.test(
+  /\b(?:mujhe|mujhko|bhai|kuch|dikha\w*|mangwa\w*|chalega|lekin|bilkul|nahi|nhi|kar do|haan?|mat|ruko|mera|kahaa?n?|hai|andar|teekha|tikha|thoda|bhej\w*|chahiye|wala|zyada|kam|aur|sasta|batao)\b/.test(
     s,
   )
 
@@ -53,11 +55,23 @@ const counts: Record<string, number> = {
   eight: 8,
   nine: 9,
   ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
   ek: 1,
   do: 2,
   teen: 3,
   chaar: 4,
   paanch: 5,
+  char: 4,
+  panch: 5,
   das: 10,
 }
 const count = '(?:-?\\d+(?:\\.\\d+)?|' + Object.keys(counts).join('|') + ')'
@@ -99,12 +113,13 @@ const ingredient =
   '(?:tree[ _-]?nuts?|ground[ -]?nuts?|pea[ -]?nuts?|moongphali|moongfali|mungfali|badam|kaju|anda|doodh|nuts?|cashews?|almonds?|walnuts?|pistachios?|dairy|milk|gluten|wheat|soy(?:a|beans?)?|egg(?:s)?|shell[ -]?fish|prawns?|shrimps?|crabs?|fish|seafood|paneer|chicken|meat|mutton|onions?|garlic|chill?i(?:es)?|sugar|sesame|mushrooms?)'
 const separated = '(?: (?:or |and |aur |ya |/ )?' + ingredient + ')*'
 const forbidden = new RegExp(
-  '\\b(?:no|without(?: any)?|allerg(?:ic to|y to|ies to)|avoid|exclude|excluding|minus|skip|hold the|cannot eat|can\\x27t eat|free (?:of|from)|(?:don\\x27t|do not) (?:include|add|want|eat|like)) (?:(?:any|all) )?(' +
+  '\\b(?:no|without(?: any)?|allerg(?:ic to|y to|ies to)|avoid|exclude|excluding|remove|minus|skip|hold the|cannot eat|can\\x27t eat|free (?:of|from)|(?:don\\x27t|do not) (?:include|add|want|eat|like)) (?:(?:any|all) )?(' +
     ingredient +
     separated +
     ')\\b|\\b(' +
     ingredient +
-    ')(?:[ -]free| (?:allergy|allergies|(?:bilkul )?(?:nahi|nhi)|mat daalo))\\b',
+    separated +
+    ')(?:[ -]free| (?:allergy|allergies|not allowed|(?:bilkul )?(?:nahi|nhi)|mat daalo))\\b',
   'g',
 )
 // Extra speech variants are translated into the same vocabulary as profile restrictions.
@@ -163,12 +178,12 @@ export function deduceDiet(s: string): Diet | undefined {
 
 const money = '(?:₹|rs\\.?|inr)?\\s*(\\d+(?:\\.\\d{1,2})?)'
 const cap = new RegExp(
-  '(?:\\b(under|below|less than|within|upto|up to|no more than|at most|max(?:imum)?(?: price| spend)?(?: of)?|budget(?: is| of| at| to)?|cheaper than|not over)|([<≤]=?))\\s*' +
+  '(?:\\b(under|below|less than|within|upto|up to|no more than|at most|max(?:imum)?(?: price| spend)?(?: of)?|budget(?: is| of| at| to)?|around|about|cheaper than|not over)|([<≤]=?))\\s*' +
     money +
-    '(?![\\d.]| (?:mins?|minutes?|stars?)\\b)',
+    '(?!\\d|\\.\\d| (?:mins?|minutes?|stars?)\\b)',
 )
 const afterCap = new RegExp(
-  money + '\\s*(?:rs\\.?|rupees?)?\\s*(?:ke (andar|neeche)|or (?:less|below)|max(?:imum)?)\\b',
+  money + '\\s*(?:rs\\.?|rupees?)?\\s*(?:ke (andar|neeche)|or (?:less|below)|max(?:imum)?|budget)\\b',
 )
 export function limit(s: string) {
   const prefix = s.match(cap)
@@ -196,7 +211,7 @@ const menuTerms =
   /\b(?:paneer|pizza|pasta|burgers?|sushi|naan|tandoori|samosas?|biryani|egg|butter|chicken|mutton|prawns?|crab|fish|curry|fried|rice|masala|dal|dosa|mysore|idli|sambar|medu|vada|upma|lemon|rava|chettinad|chilli|kung|pao|veg dum|manchurian|schezwan|hakka|noodles|kathi|roll|chaat|khichdi|salad|sprouts|quinoa|grilled|bowl|kadai|tikka|aloo|paratha|chole|bhature|makhani|jeera|rogan|josh|fry|thali|bhel|puri|pav|dabeli|pani|bhaji|chocolate|brownie|fruit|custard|gulab|jamun|rasmalai|peanut|chikki|momos?|sandwich|ice cream|tacos?|wraps?|coffee|tea|soup)\b/g
 export function namedDish(s: string) {
   const terms = s
-    .replace(/\b(biryani|dosa|roll|salad|brownie|idli|paratha|bowl|thali)s\b/g, '$1')
+    .replace(/\b(biryani|dosa|egg|roll|salad|brownie|idli|paratha|bowl|thali)s\b/g, '$1')
     .replace(/\bbiriyani\b/g, 'biryani')
     .replace(/\bshrimps?\b/g, 'prawn')
     .replace(/\bprawns\b/g, 'prawn')
@@ -292,7 +307,7 @@ export function interpret(s: string, prev: Filters = {}, anchor?: Dish) {
     rating ||
     meal ||
     spice ||
-    /\b(?:spicy|spicier|tikha|teekha|mild|milder|cheaper|cheapest|cheap|quick|fastest|asap|hungry|light|healthy|recommend|suggest|nearby|popular|sasta|trending|surprise me|options|restaurants?|food|meal|browse|top rated|highest rated|show me more)\b/.test(
+    /\b(?:spicy|spicier|no spice|no heat|tikha|teekha|mild|milder|cheaper|cheapest|cheap|quick|fastest|asap|hungry|light|healthy|recommend|suggest|nearby|popular|sasta|trending|surprise me|options|restaurants?|food|meal|browse|top rated|highest rated|show me more)\b/.test(
       s,
     ),
   )

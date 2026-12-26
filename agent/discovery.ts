@@ -99,7 +99,19 @@ export function findReference(s: string, options: Dish[], position?: number) {
   if (/\b(?:this|that|it|that one|same one)\b/.test(s) && options.length === 1) return first
 }
 
-export async function discover(call: Call, f: Filters, s: string, count: number) {
+export async function discover(
+  call: Call,
+  f: Filters,
+  s: string,
+  count: number,
+  dish?: string,
+  savoury = false,
+) {
   const result = await call('search_restaurants', { ...f, quantity: count })
-  return { result, dishes: select(result.dishes ?? [], f, s) }
+  // Commerce queries also match a restaurant or cuisine name. For explicit
+  // dish requests keep only dishes which actually match that name.
+  const matches = (result.dishes ?? []).filter(
+    (d) => (!savoury || d.cuisine !== 'Desserts') && (!dish || d.name.toLowerCase().includes(dish)),
+  )
+  return { result, dishes: select(matches, f, s) }
 }
