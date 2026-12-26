@@ -15,6 +15,7 @@ export const env = z
       .enum(['debug', 'info', 'warn', 'error', 'silent'])
       .default(process.env.NODE_ENV === 'test' ? 'silent' : 'info'),
     LLM_PROVIDER: z.enum(['local', 'groq']).default('local'),
+    WEATHER_ENABLED: z.enum(['true', 'false']).default('false'),
     GROQ_API_KEY: z.string().optional(),
   })
   .parse(process.env)

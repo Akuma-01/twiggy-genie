@@ -35,6 +35,7 @@ function trace(name: string, args: Record<string, unknown>, result: Result, star
   )
   const cart = result.cart ?? result.preview?.cart
   const output = {
+    weather: result.weather?.source,
     restaurants: result.restaurants?.length,
     dishes: result.dishes?.length,
     orders: result.orders?.length,

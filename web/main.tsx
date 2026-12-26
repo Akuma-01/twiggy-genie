@@ -505,6 +505,24 @@ function App() {
                       <PlayReply speak={speak} text={t.text} playing={speaking === t.text} />
                     </strong>
                     <p className="answer">{t.text}</p>
+                    {t.weather && (
+                      <small className="subtle">
+                        Weather for {t.weather.city} at{' '}
+                        {new Date(t.weather.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}{' '}
+                        IST ·{' '}
+                        <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+                          Open-Meteo
+                        </a>{' '}
+                        ·{' '}
+                        <a
+                          href="https://creativecommons.org/licenses/by/4.0/"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          CC BY 4.0
+                        </a>
+                      </small>
+                    )}
                     {!!t.dishes?.length && <Dishes dishes={t.dishes} {...picks} />}
                     {t.preview && (
                       <Checkout

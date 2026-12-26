@@ -247,6 +247,7 @@ export function interpret(s: string, prev: Filters = {}, anchor?: Dish) {
   f.diet = stricterDiet(prev.diet, vegetarian ? 'veg' : deduceDiet(s))
   if (allergens.length) f.allergens = union(prev.allergens, allergens)
   if (exclude.length) f.exclude = union(prev.exclude, exclude)
+  f.weather = /\b(?:weather|mausam)\b/.test(s) || undefined
   const budget = limit(s)
   if (budget) f[budget.each ? 'max_price' : 'max_total'] = budget.amount
   const eta = s.match(/\b(\d{1,3})\s*(?:minutes?|mins?)\b/)
@@ -298,6 +299,7 @@ export function interpret(s: string, prev: Filters = {}, anchor?: Dish) {
   const hasSubject = Boolean(name || id || dish || cuisine)
   const meaningful = Boolean(
     hasSubject ||
+    f.weather ||
     vegetarian ||
     allergens.length ||
     exclude.length ||

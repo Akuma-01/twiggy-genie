@@ -27,6 +27,7 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
       LLM_PROVIDER: ${LLM_PROVIDER:-local}
+      WEATHER_ENABLED: ${WEATHER_ENABLED:-false}
       LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-20b}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
     ports:

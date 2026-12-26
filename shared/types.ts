@@ -33,6 +33,7 @@ export type Dish = {
   allergens: string[]
   prep_minutes: number
   eta_minutes: number
+  available: boolean
   eligible: boolean
   warnings: string[]
 }
@@ -47,7 +48,15 @@ export type Constraints = {
   max_spice?: number
   exclude?: string[]
 }
+export type Weather = {
+  source: 'Open-Meteo'
+  city: string
+  at: string
+  temperature_c: number
+  precipitation_mm: number
+}
 export type Filters = Constraints & {
+  weather?: boolean
   query?: string
   restaurant_id?: string
   cuisine?: string
@@ -105,6 +114,7 @@ export type Order = {
   cancellable: boolean
 }
 export type Result = {
+  weather?: Weather
   ok: boolean
   code?: string
   message?: string
@@ -127,6 +137,7 @@ export type Trace = {
   code?: string
 }
 export type Reply = {
+  weather?: Weather
   text: string
   dishes?: Dish[]
   preview?: Preview

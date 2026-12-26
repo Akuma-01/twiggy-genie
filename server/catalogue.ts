@@ -1,6 +1,7 @@
 import type { Db } from './db.ts'
 import { checkTotal, eta, paise, reject, rupees, violation, type Row } from './domain.ts'
-import type { Dish, Filters, Match, Profile, Restaurant, Result } from '../shared/types.ts'
+import { weatherBoost } from './weather.ts'
+import type { Weather, Dish, Filters, Match, Profile, Restaurant, Result } from '../shared/types.ts'
 const joined = `select d.id dish_id,d.name,d.restaurant_id,d.veg_type,d.jain_friendly,d.spice_level,d.allergens,d.available,d.price_paise,d.rating,d.prep_minutes,
  r.name restaurant_name,r.city,r.cuisine,r.rating restaurant_rating,r.is_open,r.open_hours,r.lat,r.lng
  from dishes d join restaurants r on r.id=d.restaurant_id`
@@ -45,6 +46,7 @@ function dish(d: Row, p: Profile, warnings: string[]): Dish {
     prep_minutes,
     price: rupees(d.price_paise),
     eta_minutes: eta(p, d),
+    available: d.available && d.is_open,
     eligible: warnings.length === 0,
     warnings,
   }
@@ -55,7 +57,13 @@ function preference(d: Dish, meal: Filters['meal']) {
   if (meal === 'late') return Number(d.eta_minutes < 30)
   return 0
 }
-export async function search(db: Db, p: Profile, f: Filters, menu = false): Promise<Result> {
+export async function search(
+  db: Db,
+  p: Profile,
+  f: Filters,
+  menu = false,
+  weather?: Weather,
+): Promise<Result> {
   if (f.city && p.city !== f.city)
     reject('CITY_MISMATCH', 'Change your delivery city in your profile first.')
   const rows = (
@@ -89,6 +97,7 @@ export async function search(db: Db, p: Profile, f: Filters, menu = false): Prom
     dishes.push(dish(row, p, fail ? [fail.code] : []))
   }
   const score = (d: Dish) =>
+    weatherBoost(d.name, weather) +
     preference(d, f.meal) +
     Number(d.name.toLowerCase() === q) +
     3 * Number(Boolean(q && d.name.toLowerCase().includes(q))) +
@@ -118,6 +127,7 @@ export async function search(db: Db, p: Profile, f: Filters, menu = false): Prom
   }
   return {
     ok: true,
+    weather,
     restaurants: [...matches.values()].slice(0, f.limit ?? 10),
     dishes: dishes.slice(0, f.limit ?? 15),
   }

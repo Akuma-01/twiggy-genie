@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { allergens, city, diet, money, quantity, Fault, reject } from './domain.ts'
 import { tx } from './db.ts'
 import { profile } from './auth.ts'
+import { weatherFor } from './weather.ts'
 import { search } from './catalogue.ts'
 import { edit, place, preview } from './cart.ts'
 import { history, cancel } from './orders.ts'
@@ -32,7 +33,7 @@ const filters = constraints
     cuisine: text,
     city,
     restaurant_id: rid,
-    min_price: z.number().min(0).max(1000000),
+    min_price: money.or(z.literal(0)),
     min_rating: rating.describe('Restaurant rating'),
     min_dish_rating: rating,
     spice_level: spice,
@@ -68,6 +69,7 @@ const dish = z.object({
   allergens,
   prep_minutes: z.int(),
   eta_minutes: z.int(),
+  available: z.boolean(),
   eligible: z.boolean(),
   warnings: z.string().array(),
 })
@@ -130,8 +132,20 @@ const define = (
 export const tools = {
   search_restaurants: define(
     'Search open local restaurants and eligible dishes. Combine filters per dish. Prices and limits in rupees. Pass the same constraints on add and preview.',
-    filters,
+    filters.extend({
+      weather: z
+        .boolean()
+        .optional()
+        .describe('Use optional Open-Meteo city weather for ranking, if enabled'),
+    }),
     {
+      weather: z.object({
+        source: z.literal('Open-Meteo'),
+        city,
+        at: z.string(),
+        temperature_c: z.number(),
+        precipitation_mm: z.number(),
+      }),
       restaurants: restaurant.extend({ matching_dishes: dish.array(), eta_minutes: z.int() }).array(),
       dishes: dish.array(),
     },
@@ -245,6 +259,10 @@ export async function execute(user: string, name: string, raw: unknown, id?: str
     constraints?: z.infer<typeof constraints>
   }
   try {
+    const weather =
+      name === 'search_restaurants' && validated.data.weather === true
+        ? await weatherFor(user)
+        : undefined
     const result = await tx(async (db) => {
       const p = await profile(db, user, !spec.annotations.readOnlyHint || name === 'view_cart')
       const ctx = { db, user, p }
@@ -252,7 +270,13 @@ export async function execute(user: string, name: string, raw: unknown, id?: str
         switch (name) {
           case 'search_restaurants':
           case 'get_menu':
-            return search(db, p, args, name === 'get_menu')
+            return search(
+              db,
+              p,
+              args,
+              name === 'get_menu',
+              weather?.city === p.city ? weather : undefined,
+            )
           case 'preview_order':
             return preview(ctx, args.constraints)
           case 'place_order':

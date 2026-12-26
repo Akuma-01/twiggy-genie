@@ -105,16 +105,29 @@ export async function recommend(c: Context) {
   }
   const summary = describe(f, profile)
   const mealtime = f.meal === 'late' ? 'late-night' : f.meal
-  const title = say(
-    mealtime
-      ? 'Here are my ' + mealtime + ' picks in ' + profile.city
-      : 'Here’s what I found in ' + profile.city,
-    profile.city + ' mein ye options mile',
-  )
+  const weather = found.result.weather
+  const conditions = weather
+    ? weather.temperature_c +
+      '°C in ' +
+      weather.city +
+      ' with ' +
+      weather.precipitation_mm +
+      ' mm of precipitation. '
+    : f.weather
+      ? 'Local weather unavailable. '
+      : ''
+  const title =
+    conditions +
+    say(
+      mealtime
+        ? 'Here are my ' + mealtime + ' picks in ' + profile.city
+        : 'Here’s what I found in ' + profile.city,
+      profile.city + ' mein ye options mile',
+    )
   return respond(
     'options',
     title + (summary ? ' · ' + summary : '') + '. ' + say('Which would you like?', 'Kaunsa chahiye?'),
-    { dishes },
+    { dishes, weather },
   )
 }
 
