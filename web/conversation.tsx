@@ -217,6 +217,7 @@ const progress: Record<string, string> = {
   get_menu: 'Checking the menu',
   add_to_cart: 'Adding to your cart',
   view_cart: 'Checking your cart',
+  revise_cart_budget: 'Checking the new cart limit',
   preview_order: 'Checking your order',
   place_order: 'Submitting your confirmation',
   track_order: 'Checking delivery progress',

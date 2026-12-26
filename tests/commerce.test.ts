@@ -277,3 +277,15 @@ test('cancelled orders cannot advance', async () => {
   expect((await b.call('track_order', { order_id })).order!.status).toBe('CANCELLED')
   expect(schedule(new Date(), 'CANCELLED', 90)).toBeNull()
 })
+test('revised cap preserves exclusions and invalidates an issued ID', async () => {
+  const b = await buyer('veg', [], 100000)
+  await b.call('add_to_cart', {
+    dish_id: 'D0001',
+    constraints: { max_total: 350, allergens: ['peanut'] },
+  })
+  const id = await b.preview()
+  expect((await b.call('revise_cart_budget', { max_total: 750 })).cart?.budget).toBe(750)
+  expect((await b.place(id)).code).toBe('CART_CHANGED')
+  expect((await b.add('D0010')).code).toBe('ALLERGEN_CONFLICT')
+  expect((await b.add()).cart?.total).toBe(686)
+})

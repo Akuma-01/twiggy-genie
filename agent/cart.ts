@@ -31,6 +31,24 @@ export async function cartAction(c: Context) {
     count,
     constraints,
   } = c
+  const revision = s.match(
+    /^(?:please )?(?:raise|revise|set|change|increase|lower|reduce|update) (?:the |my )?(?:cart |order )?budget to (?:₹|rs\.?|inr)?\s*(\d+(?:\.\d{1,2})?)(?: rupees?)?[.!]?$/,
+  )
+  if (!clicked && revision) {
+    const amount = Number(revision[1])
+    const r = await call('revise_cart_budget', { max_total: amount })
+    if (!r.ok) {
+      state.filters = old.filters
+      return fail(r)
+    }
+    state.filters = { ...old.filters, max_total: amount }
+    return edited(
+      r,
+      'Cart limit set to ' +
+        money(amount) +
+        '. Your saved profile is unchanged. Preview again before ordering.',
+    )
+  }
   if (!clicked && /^(?:please )?(?:clear|empty|reset)(?: my| the)? cart(?: please)?[.!]*$/.test(s)) {
     const r = await call('clear_cart', {})
     if (r.ok) {

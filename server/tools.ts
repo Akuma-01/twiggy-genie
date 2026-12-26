@@ -4,7 +4,7 @@ import { tx } from './db.ts'
 import { profile } from './auth.ts'
 import { weatherFor } from './weather.ts'
 import { search } from './catalogue.ts'
-import { edit, place, preview } from './cart.ts'
+import { edit, place, preview, reviseBudget } from './cart.ts'
 import { history, cancel } from './orders.ts'
 import type { Result } from '../shared/types.ts'
 import { log } from './config.ts'
@@ -182,6 +182,11 @@ export const tools = {
     cart,
   }),
   clear_cart: define('Remove all items only when explicitly requested.', empty, { cart }),
+  revise_cart_budget: define(
+    'Set a new whole-cart INR limit only on explicit user request. Cannot exceed the saved budget. Requires a new preview.',
+    z.strictObject({ max_total: money }),
+    { cart },
+  ),
   preview_order: define(
     'Review this cart in INR, binding constraints and returning a short-lived confirmation_id. Show full preview and await explicit consent.',
     z.strictObject(extra),
@@ -277,6 +282,8 @@ export async function execute(user: string, name: string, raw: unknown, id?: str
               name === 'get_menu',
               weather?.city === p.city ? weather : undefined,
             )
+          case 'revise_cart_budget':
+            return reviseBudget(ctx, args.max_total!)
           case 'preview_order':
             return preview(ctx, args.constraints)
           case 'place_order':

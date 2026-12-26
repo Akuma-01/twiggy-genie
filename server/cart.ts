@@ -147,6 +147,16 @@ async function summarize({ db, p, user }: Context, b: Basket, strict = true) {
   )
   return { cart, snapshot, total }
 }
+export async function reviseBudget(ctx: Context, maxTotal: number): Promise<Result> {
+  const b = await current(ctx)
+  if (!b.lines.length) reject('CART_EMPTY', 'Your cart is empty.')
+  if (ctx.p.budget !== null && maxTotal > ctx.p.budget)
+    reject('BUDGET_EXCEEDED', 'This exceeds your saved ₹' + ctx.p.budget + ' limit.')
+  b.constraints.max_total = maxTotal
+  const { cart } = await summarize(ctx, b)
+  await save(ctx, b)
+  return { ok: true, cart: { ...cart, version: b.version } }
+}
 export async function edit(ctx: Context, name: string, args: Edit): Promise<Result> {
   const b = await current(ctx)
   if (name === 'view_cart') return { ok: true, cart: (await summarize(ctx, b, false)).cart }
