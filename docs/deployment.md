@@ -38,3 +38,13 @@ Check the browser's cookie flags, initial streaming events, same-account order u
 ## Operations
 
 The service logs request identifiers, timings, tool outcomes, usage and transition counts. Keep access logs free of bearer headers, cookies, bodies and URL fragments. Investigate repeated 401s using token scope and expiry, 403s using the configured origin, 429s using the proxy hop count and 503s using catalogue counts. Inspect host and database logs privately. Apply retention rules to simulated accounts, conversations, expired previews and order history before a long-lived deployment.
+
+## Render deployment example
+
+Use an authorized workspace with an always-on service and an existing PostgreSQL database that will remain available for the full review period. Check [Render's free tier limits](https://render.com/docs/free) before provisioning. Idle free services can sleep, and a free Render database expires after 30 days. A database provisioned on 26 December under that limit would expire before 31 January.
+
+1. Create a [Web Service](https://render.com/docs/web-services) from the published repository's main branch. Select [Docker](https://render.com/docs/docker) at the repository root. Leave the Docker Command empty so the image runs migrations and bootstrap. Choose the database region.
+2. Set the health check path to `/ready`. Supply `DATABASE_URL` privately. Set `NODE_ENV=production`, `LLM_PROVIDER=local` and the exact HTTPS origin for `PUBLIC_URL`. Check the assigned hostname against [Render's external URL](https://render.com/docs/environment-variables) before testing browser mutations. Use the custom origin instead when serving from a custom domain.
+3. Leave the platform's `PORT` in place. Verify how many trusted proxies are between the visitor and the app before setting `TRUST_PROXY_HOPS`. Run the external checks above and watch an order update in the browser through the deployed proxy. Confirm the service will stay available throughout judging.
+
+This is a configuration example. The local production-mode test used a Docker stack behind a loopback HTTPS reverse proxy.
