@@ -20,7 +20,7 @@ import type { Cart, Dish, Item, Match, Order, Preview, Profile, Status } from '.
 import { diets, explain, list, money, time, tool } from './api'
 import { CuisinePhoto, EmptyBag } from './art'
 
-type Picks = { add: (dish: Dish) => void; busy: boolean; menu: (id: string) => void }
+type Picks = { add: (dish: Dish) => void; busy: boolean; menu?: (id: string) => void }
 export function Dishes({
   dishes,
   add,
@@ -47,7 +47,7 @@ export function Dishes({
               </span>
             </div>
             <h4>{d.name}</h4>
-            {!inside && (
+            {!inside && menu && (
               <button className="restaurant-link" disabled={busy} onClick={() => menu(d.restaurant_id)}>
                 {d.restaurant_name}
                 <ChevronRight size={13} />
@@ -206,6 +206,7 @@ export function Basket({
   busy,
   mutate,
   preview,
+  groupOrder,
   browse,
   profile,
   edit,
@@ -214,6 +215,7 @@ export function Basket({
   busy: boolean
   mutate: (item?: Item, n?: number) => void
   preview: () => void
+  groupOrder: () => void
   browse: () => void
   profile: Profile | null
   edit: () => void
@@ -223,7 +225,7 @@ export function Basket({
       <h2>
         <ShoppingBag size={22} />
         Your cart
-        {Boolean(cart?.items.length) && (
+        {!cart?.group_id && Boolean(cart?.items.length) && (
           <button
             className="link"
             disabled={busy}
@@ -259,28 +261,37 @@ export function Basket({
                 </div>
                 <div className="line">
                   <small>{money(i.unit_price)} each</small>
-                  <div className="quantity">
-                    <button
-                      className="icon"
-                      disabled={busy}
-                      onClick={() => mutate(i, i.quantity - 1)}
-                      aria-label={(i.quantity === 1 ? 'Remove ' : 'Decrease ') + i.name}
-                    >
-                      {i.quantity === 1 ? <Trash2 size={16} /> : <Minus size={16} />}
-                    </button>
-                    <b>{i.quantity}</b>
-                    <button
-                      className="icon"
-                      disabled={busy}
-                      onClick={() => mutate(i, i.quantity + 1)}
-                      aria-label={'Increase ' + i.name}
-                    >
-                      <Plus size={16} />
-                    </button>
-                  </div>
+                  {cart.group_id ? (
+                    <span>Qty {i.quantity}</span>
+                  ) : (
+                    <div className="quantity">
+                      <button
+                        className="icon"
+                        disabled={busy}
+                        onClick={() => mutate(i, i.quantity - 1)}
+                        aria-label={(i.quantity === 1 ? 'Remove ' : 'Decrease ') + i.name}
+                      >
+                        {i.quantity === 1 ? <Trash2 size={16} /> : <Minus size={16} />}
+                      </button>
+                      <b>{i.quantity}</b>
+                      <button
+                        className="icon"
+                        disabled={busy}
+                        onClick={() => mutate(i, i.quantity + 1)}
+                        aria-label={'Increase ' + i.name}
+                      >
+                        <Plus size={16} />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
+            {cart.group_id && (
+              <button className="link" onClick={groupOrder} disabled={busy}>
+                Open group order to change dishes
+              </button>
+            )}
             {cart.warnings.map((w) => (
               <p className="note" key={w}>
                 {w}

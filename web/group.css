@@ -1,0 +1,47 @@
+.dialog.group {
+  width: min(550px, 96vw);
+}
+.group-order {
+  overflow-wrap: anywhere;
+}
+.group-order .restaurant > svg:first-child {
+  margin-left: 0;
+  color: var(--rust);
+}
+.group-order .line > small {
+  flex-shrink: 0;
+}
+.group-order .copy input {
+  min-width: 0;
+}
+.group-profile,
+.group-ticket {
+  background: var(--paper);
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+}
+.group-profile .link {
+  margin-top: 10px;
+}
+.group-person {
+  border-bottom: 1px dashed #ddcbb6;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+}
+.group-item {
+  font-size: 13px;
+  margin-top: 12px;
+}
+.group-item small {
+  display: block;
+}
+.group-order .quantity {
+  flex-shrink: 0;
+}
+.group-order .dish-visual {
+  flex-shrink: 0;
+}
+.group-order .link {
+  min-height: 32px;
+}

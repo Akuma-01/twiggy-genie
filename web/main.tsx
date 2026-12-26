@@ -18,6 +18,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Store,
+  UsersRound,
   Volume2,
   VolumeX,
   X,
@@ -27,6 +28,7 @@ import './style.css'
 import type { Cart, Dish, Item, Order, Profile, Trace, Turn } from '../shared/types'
 import { api, chat, explain, RequestError, tool } from './api'
 import { Brand } from './art'
+import { GroupOrder, inviteFromUrl } from './group'
 import { Account, Connection } from './account'
 import { Basket, Browse, Checkout, Dishes, Tracking, statuses } from './commerce'
 import { Composer, LoadingReply, PlayReply, TraceList, Welcome } from './conversation'
@@ -40,6 +42,7 @@ const titles = {
   orders: 'Your orders',
   nav: 'Navigation',
   cart: 'Your cart',
+  group: 'Group order',
 }
 type Pane = keyof typeof titles
 type HistoryEntry = { title: string; conversation_id: string; updated_at: string }
@@ -98,6 +101,8 @@ function App() {
     [history, setHistory] = useState<HistoryEntry[]>([])
   const [pane, setPane] = useState<Pane | null>(null),
     [restaurant, setRestaurant] = useState<string>()
+  const [attachedGroupId, setAttachedGroupId] = useState<string>()
+  const [invitation, setInvitation] = useState(inviteFromUrl)
   const [busy, setBusy] = useState(true),
     [collapsed, setCollapsed] = useState(false),
     [error, setError] = useState(''),
@@ -185,10 +190,25 @@ function App() {
     const data = await api<{ profile: Profile | null }>('profile')
     setProfile(data.profile)
     if (data.profile) await hydrate(true)
+    if (invitation) {
+      if (!data.profile) await ensureSession()
+      setPane('group')
+    }
   }
   useEffect(() => {
     void work(init)
   }, [])
+  useEffect(() => {
+    const acceptLink = () => {
+      const token = inviteFromUrl()
+      if (token) {
+        setInvitation(token)
+        show('group')
+      }
+    }
+    window.addEventListener('hashchange', acceptLink)
+    return () => window.removeEventListener('hashchange', acceptLink)
+  })
   useEffect(() => {
     if (!profile) return
     const generation = currentUser.current
@@ -244,21 +264,31 @@ function App() {
   }
   function show(target: Pane, id?: string) {
     void work(async () => {
-      if (['profile', 'orders', 'browse'].includes(target)) await ensureSession()
+      if (['profile', 'orders', 'browse', 'group'].includes(target)) await ensureSession()
       if (target === 'orders' || (target === 'cart' && profile)) await hydrate()
       setPane(target)
-      setRestaurant(id)
+      setRestaurant(target === 'browse' ? id : undefined)
+      setAttachedGroupId(target === 'group' ? id : undefined)
     })
   }
-  function send(message: string, add_dish_id?: string) {
+  function send(message: string, add_dish_id?: string, fresh = false) {
     void work(async () => {
       setPane(null)
       setInput('')
       setDraft({ text: '', message, name: '', traces: [] })
       try {
         await ensureSession()
+        if (fresh) {
+          setTurns([])
+          await hydrate()
+        }
         const next = await chat(
-          { message, add_dish_id, conversation_id: last?.conversation_id, turn_id: last?.turn_id },
+          {
+            message,
+            add_dish_id,
+            conversation_id: fresh ? undefined : last?.conversation_id,
+            turn_id: fresh ? undefined : last?.turn_id,
+          },
           (event) => {
             setDraft((d) =>
               !d
@@ -338,6 +368,10 @@ function App() {
         <ClipboardList />
         Your orders{activeOrder && <i className="live" />}
       </button>
+      <button disabled={busy} onClick={() => show('group')}>
+        <UsersRound />
+        Group order
+      </button>
       <div className="history">
         <h3>Recent chats</h3>
         {history.map((h) => (
@@ -384,7 +418,8 @@ function App() {
       cart={cart}
       busy={busy}
       mutate={mutate}
-      preview={() => send('preview order')}
+      preview={() => send('preview order', undefined, Boolean(cart?.group_id))}
+      groupOrder={() => show('group', cart?.group_id)}
       browse={() => show('browse')}
       profile={profile}
       edit={() => show('profile')}
@@ -532,6 +567,11 @@ function App() {
           key={pane}
           pane={pane}
           close={() => {
+            if (pane === 'group') setInvitation(undefined)
+            if (pane === 'profile' && invitation) {
+              setPane('group')
+              return
+            }
             setPane(null)
             setNotice('')
           }}
@@ -543,6 +583,18 @@ function App() {
             basket
           ) : pane === 'browse' ? (
             <Browse initialId={restaurant} picks={picks} />
+          ) : pane === 'group' ? (
+            profile && (
+              <GroupOrder
+                profile={profile}
+                joining={invitation}
+                attachedId={attachedGroupId}
+                clearInvite={() => setInvitation(undefined)}
+                preferences={() => show('profile')}
+                preview={() => send('preview order', undefined, true)}
+                refreshCart={() => work(() => hydrate())}
+              />
+            )
           ) : pane === 'connection' ? (
             <Connection user={account} login={() => show('login')} />
           ) : pane === 'orders' ? (
@@ -567,7 +619,7 @@ function App() {
                 work(async () => {
                   if (reset) clearAccount()
                   setProfile(p)
-                  setPane(null)
+                  setPane(invitation ? 'group' : null)
                   if (!reset) {
                     setTurns([])
                     setInput('')
