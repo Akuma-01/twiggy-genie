@@ -70,6 +70,7 @@ export type Item = {
 }
 export type Cart = {
   cart_id: string
+  group_id?: string
   restaurant: Restaurant | null
   items: Item[]
   total: number

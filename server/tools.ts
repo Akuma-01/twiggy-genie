@@ -76,6 +76,7 @@ const items = z
   .array()
 const cart = z.object({
   cart_id: z.uuid(),
+  group_id: z.uuid().optional(),
   restaurant: restaurant.nullable(),
   items,
   total: z.number(),

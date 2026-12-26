@@ -17,9 +17,16 @@ import {
 } from './domain.ts'
 import { lockedDishes, restaurant } from './catalogue.ts'
 import { history, schedule, record } from './orders.ts'
+import { checkGroup } from './group-policy.ts'
 import { env } from './config.ts'
 type Line = Pick<Item, 'dish_id' | 'quantity'>
-type Basket = { id: string; version: number; constraints: Constraints; lines: Line[] }
+type Basket = {
+  group_id: string | null
+  id: string
+  version: number
+  constraints: Constraints
+  lines: Line[]
+}
 type Context = { db: Db; user: string; p: Profile & { version: number } }
 export type Edit = {
   dish_id?: string
@@ -31,7 +38,9 @@ export type Edit = {
 
 async function current({ db, user }: Context): Promise<Basket> {
   const cart = (
-    await db.query('select id,version,constraints from carts where user_id=$1 for update', [user])
+    await db.query('select id,group_id,version,constraints from carts where user_id=$1 for update', [
+      user,
+    ])
   ).rows[0]
   const lines = (
     await db.query<Line>('select dish_id,quantity from cart_items where cart_id=$1 order by position', [
@@ -54,7 +63,7 @@ async function save({ db, user }: Context, b: Basket) {
     ])
   b.version++
 }
-async function summarize({ db, p }: Context, b: Basket, strict = true) {
+async function summarize({ db, p, user }: Context, b: Basket, strict = true) {
   const rows = await lockedDishes(
     db,
     b.lines.map((l) => l.dish_id),
@@ -88,6 +97,16 @@ async function summarize({ db, p }: Context, b: Basket, strict = true) {
       line_total: rupees(d.price_paise * quantity),
     })
   }
+  let versions: string[] = []
+  if (b.group_id && strict) {
+    const policy = await checkGroup(db, b.group_id, user, rows[0]?.restaurant_id)
+    if (
+      policy.quantities.size !== b.lines.length ||
+      b.lines.some((l) => policy.quantities.get(l.dish_id) !== l.quantity)
+    )
+      reject('GROUP_CONFLICT', 'Review the shared cart again.')
+    versions = policy.versions
+  }
   const cost = checkTotal(p, b.constraints, total)
   if (cost) {
     if (strict) throw cost
@@ -96,6 +115,7 @@ async function summarize({ db, p }: Context, b: Basket, strict = true) {
   const cap = budget(p, b.constraints)
   const cart: Cart = {
     cart_id: b.id,
+    group_id: b.group_id ?? undefined,
     restaurant: rows.length ? restaurant(rows[0]) : null,
     items,
     version: b.version,
@@ -117,6 +137,8 @@ async function summarize({ db, p }: Context, b: Basket, strict = true) {
       p.lng,
       b.id,
       b.version,
+      b.group_id,
+      versions,
       sorted,
       b.lines.map((l) => [l.dish_id, l.quantity]),
       rows,
@@ -128,6 +150,15 @@ async function summarize({ db, p }: Context, b: Basket, strict = true) {
 export async function edit(ctx: Context, name: string, args: Edit): Promise<Result> {
   const b = await current(ctx)
   if (name === 'view_cart') return { ok: true, cart: (await summarize(ctx, b, false)).cart }
+  if (b.group_id) {
+    if (name !== 'clear_cart') reject('GROUP_LOCKED', 'Reopen your group to edit the shared items.')
+    await ctx.db.query("update group_orders set status='OPEN' where id=$1 and host_id=$2", [
+      b.group_id,
+      ctx.user,
+    ])
+    await ctx.db.query('update carts set group_id=null where user_id=$1', [ctx.user])
+    b.group_id = null
+  }
   const index = b.lines.findIndex((l) => l.dish_id === args.dish_id)
   const original = b.lines[index]
   if (name === 'clear_cart') b.lines = []
@@ -251,6 +282,13 @@ export async function place(ctx: Context, token: string): Promise<Result> {
     )
   ).rows[0].id
   await record(db, user, id, 'PLACED', start)
+  if (b.group_id) {
+    await db.query("update group_orders set status='ORDERED' where id=$1 and host_id=$2", [
+      b.group_id,
+      user,
+    ])
+    await db.query('update carts set group_id=null where user_id=$1', [user])
+  }
   await save(ctx, { ...b, lines: [], constraints: {} })
   return { ok: true, order: (await history(db, user, id))[0] }
 }

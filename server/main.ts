@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { env, log } from './config.ts'
 import { baseApp, errors } from './http.ts'
 import { commerceRoutes } from './mcp.ts'
+import { groupRoutes } from './groups.ts'
 import { chatRoutes } from './chat.ts'
 import { live } from './events.ts'
 import { pool } from './db.ts'
@@ -14,6 +15,7 @@ export async function start(port = env.PORT) {
   const app = baseApp()
   let url = ''
   commerceRoutes(app)
+  groupRoutes(app)
   chatRoutes(app, () => url)
   const stop = await live(app)
   app.use(express.static(resolve('dist/web')))
