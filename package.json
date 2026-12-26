@@ -22,7 +22,8 @@
     "eval": "tsx evals/runner.ts",
     "eval:official": "tsx evals/runner.ts",
     "eval:report": "tsx evals/runner.ts --report",
-    "eval:adversarial": "vitest run tests --no-file-parallelism"
+    "eval:adversarial": "vitest run tests --no-file-parallelism",
+    "smoke": "tsx scripts/smoke.ts"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^6.0.0",

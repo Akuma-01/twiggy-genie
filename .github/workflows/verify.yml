@@ -1,0 +1,46 @@
+name: Verify Twiggy
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-bookworm
+        env:
+          POSTGRES_USER: twiggy
+          POSTGRES_DB: twiggy
+          POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U twiggy"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://twiggy:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:5432/twiggy
+      LLM_PROVIDER: local
+      LOG_LEVEL: warn
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint && npm run build
+      - run: npm run data:download && npm run db:migrate && npm run db:seed
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Check service, browser and official cases
+        run: |
+          node --import tsx server/main.ts &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/ready
+          npm run smoke
+          npm run test:web
+          npm run eval:official -- --out .local/ci
+      - run: docker build -t twiggy-genie:ci .
